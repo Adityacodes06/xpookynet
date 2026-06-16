@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Antigravity IDE - XpookyNet Project Workspace</title>
+  <!-- Tailwind CSS not used; standard css loaded -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Prism.js for syntax highlighting -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="logo-container">
+      <svg class="logo-icon" viewBox="0 0 24 24">
+        <path d="M12 2L2 22h20L12 2zm0 3.3L19.7 20H4.3L12 5.3zm-1 5.7h2v4h-2v-4zm0 6h2v2h-2v-2z"/>
+      </svg>
+      <span class="logo-text">Antigravity IDE</span>
+    </div>
+    <div class="ide-status">
+      <div class="status-indicator">
+        <span class="status-dot"></span>
+        <span>Simulated Quantum Environment: Active</span>
+      </div>
+      <div class="status-indicator" style="opacity: 0.8;">
+        <span>Workspace: /xpookynet</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Workspace -->
+  <div class="workspace">
+    
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-title">Project Files</div>
+      <ul class="file-tree" id="file-tree-root">
+        <!-- Generated Dynamically -->
+      </ul>
+    </div>
+
+    <!-- Main Editor -->
+    <div class="editor-container">
+      <div class="tab-bar" id="tab-bar">
+        <!-- Tabs Dynamically Added -->
+      </div>
+      <div class="editor-content">
+        <pre><code class="language-python" id="code-viewer"># Select a file from the sidebar to view code.</code></pre>
+      </div>
+    </div>
+
+    <!-- Simulator Panel (Right) -->
+    <div class="simulator-panel">
+      <div class="panel-title">
+        <span>Quantum Simulator</span>
+        <svg class="file-icon" style="fill: var(--accent-purple);" viewBox="0 0 24 24" width="16" height="16">
+          <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-2h10v2z"/>
+        </svg>
+      </div>
+      
+      <!-- State Generator Section -->
+      <div class="panel-section">
+        <div class="section-title">State Preparation (2-Qubit)</div>
+        <div class="btn-group">
+          <button class="btn" onclick="prepareBellState(0)">|Φ⁺⟩ Bell</button>
+          <button class="btn" onclick="prepareBellState(3)">|Ψ⁻⟩ Bell</button>
+          <button class="btn" onclick="prepareRandomState(true)">Random Ent</button>
+          <button class="btn" onclick="prepareRandomState(false)">Random Sep</button>
+        </div>
+        <button class="btn primary" style="width: 100%;" onclick="prepareCustomState()">Generate Ginibre State</button>
+      </div>
+
+      <!-- Noise Controls Section -->
+      <div class="panel-section">
+        <div class="section-title">Physical Noise Simulation</div>
+        <div class="control-group">
+          <div class="control-label">
+            <span>Depolarizing (p)</span>
+            <span id="noise-p-val">0.00</span>
+          </div>
+          <input type="range" min="0" max="1" step="0.05" value="0" class="slider" id="noise-p" oninput="updateNoise()">
+        </div>
+        <div class="control-group">
+          <div class="control-label">
+            <span>Amp Damping (γ)</span>
+            <span id="noise-gamma-val">0.00</span>
+          </div>
+          <input type="range" min="0" max="1" step="0.05" value="0" class="slider" id="noise-gamma" oninput="updateNoise()">
+        </div>
+      </div>
+
+      <!-- Real-Time Density Matrix Density Grid -->
+      <div class="panel-section">
+        <div class="section-title">Density Matrix Re(ρ) heatmap</div>
+        <div class="matrix-grid" id="matrix-grid-real">
+          <!-- 16 cells -->
+        </div>
+      </div>
+
+      <!-- Live Calculations and CNN Predictions -->
+      <div class="panel-section" style="border-bottom: none;">
+        <div class="section-title">Physical Properties & Predictions</div>
+        <div class="results-box">
+          <div class="result-row">
+            <span>State Purity Tr(ρ²):</span>
+            <span class="result-val" id="purity-val">1.000</span>
+          </div>
+          <div class="result-row">
+            <span>Concurrence C(ρ):</span>
+            <span class="result-val" id="concurrence-val">1.000</span>
+          </div>
+          <div class="result-row">
+            <span>Entanglement of Formation:</span>
+            <span class="result-val" id="eof-val">1.000</span>
+          </div>
+          <hr style="border-color: var(--border-color); margin: 10px 0;">
+          <div class="result-row">
+            <span style="font-weight: 600;">XpookyNet CNN output:</span>
+            <span class="result-val" id="cnn-class-val">-</span>
+          </div>
+          <div class="result-row">
+            <span>Entangled Probability:</span>
+            <span class="result-val" id="cnn-prob-val">-</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Load Database -->
+  <script src="files_db.js"></script>
+  <!-- Prism JS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <!-- IDE Controller & Quantum Logic -->
+  <script>
+    // File tree data structure matching our DB
+    const fileStructure = [
+      { name: "requirements.txt", path: "requirements.txt" },
+      { name: "setup.py", path: "setup.py" },
+      {
+        name: "configs",
+        isFolder: true,
+        children: [
+          { name: "config.py", path: "configs/config.py" }
+        ]
+      },
+      {
+        name: "src",
+        isFolder: true,
+        children: [
+          {
+            name: "quantum",
+            isFolder: true,
+            children: [
+              { name: "entanglement.py", path: "src/quantum/entanglement.py" },
+              { name: "state_generation.py", path: "src/quantum/state_generation.py" },
+              { name: "circuits.py", path: "src/quantum/circuits.py" },
+              { name: "noise.py", path: "src/quantum/noise.py" },
+              { name: "tomography.py", path: "src/quantum/tomography.py" }
+            ]
+          },
+          {
+            name: "data",
+            isFolder: true,
+            children: [
+              { name: "tensor_conversion.py", path: "src/data/tensor_conversion.py" },
+              { name: "dataset.py", path: "src/data/dataset.py" }
+            ]
+          },
+          {
+            name: "models",
+            isFolder: true,
+            children: [
+              { name: "xpookynet.py", path: "src/models/xpookynet.py" },
+              { name: "xpookynet_extended.py", path: "src/models/xpookynet_extended.py" },
+              { name: "callbacks.py", path: "src/models/callbacks.py" }
+            ]
+          },
+          {
+            name: "training",
+            isFolder: true,
+            children: [
+              { name: "train_classifier.py", path: "src/training/train_classifier.py" },
+              { name: "train_regressor.py", path: "src/training/train_regressor.py" }
+            ]
+          },
+          {
+            name: "evaluation",
+            isFolder: true,
+            children: [
+              { name: "metrics.py", path: "src/evaluation/metrics.py" },
+              { name: "evaluate.py", path: "src/evaluation/evaluate.py" }
+            ]
+          },
+          {
+            name: "visualization",
+            isFolder: true,
+            children: [
+              { name: "plots.py", path: "src/visualization/plots.py" }
+            ]
+          }
+        ]
+      },
+      {
+        name: "scripts",
+        isFolder: true,
+        children: [
+          { name: "generate_two_qubit_data.py", path: "scripts/generate_two_qubit_data.py" },
+          { name: "generate_three_qubit_data.py", path: "scripts/generate_three_qubit_data.py" },
+          { name: "train_two_qubit.py", path: "scripts/train_two_qubit.py" },
+          { name: "train_three_qubit.py", path: "scripts/train_three_qubit.py" },
+          { name: "evaluate_noise.py", path: "scripts/evaluate_noise.py" },
+          { name: "evaluate_tomography.py", path: "scripts/evaluate_tomography.py" },
+          { name: "run_all.py", path: "scripts/run_all.py" }
+        ]
+      }
+    ];
+
+    // Render File Tree
+    function renderTree(items, parentElement) {
+      items.forEach(item => {
+        const li = document.createElement("li");
+        
+        if (item.isFolder) {
+          li.className = "tree-folder";
+          li.innerHTML = `
+            <div class="tree-folder-title" onclick="toggleFolder(this)">
+              <svg class="tree-folder-arrow" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+              <svg class="file-icon" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+              <span>${item.name}</span>
+            </div>
+            <ul class="tree-folder-content"></ul>
+          `;
+          parentElement.appendChild(li);
+          renderTree(item.children, li.querySelector(".tree-folder-content"));
+        } else {
+          li.className = "tree-file";
+          li.dataset.path = item.path;
+          li.innerHTML = `
+            <svg class="file-icon" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+            <span>${item.name}</span>
+          `;
+          li.onclick = () => openFile(item.path, li);
+          parentElement.appendChild(li);
+        }
+      });
+    }
+
+    function toggleFolder(element) {
+      element.parentElement.classList.toggle("collapsed");
+    }
+
+    // Active File State
+    let currentOpenPath = null;
+    const openTabs = new Set();
+
+    function openFile(path, element) {
+      // Highlight element in file tree
+      document.querySelectorAll(".tree-file").forEach(el => el.classList.remove("active"));
+      if (element) {
+        element.classList.add("active");
+      } else {
+        const matchingEl = document.querySelector(`.tree-file[data-path="${path}"]`);
+        if (matchingEl) matchingEl.classList.add("active");
+      }
+
+      currentOpenPath = path;
+      
+      // Update Tab Bar
+      if (!openTabs.has(path)) {
+        openTabs.add(path);
+        renderTabs();
+      }
+      setActiveTab(path);
+
+      // Display Code
+      const viewer = document.getElementById("code-viewer");
+      viewer.textContent = XPOOKY_FILES[path] || "# Code not loaded.";
+      
+      // Update Prism syntax class
+      const extension = path.split('.').pop();
+      viewer.className = `language-${extension === 'py' ? 'python' : 'javascript'}`;
+      Prism.highlightElement(viewer);
+    }
+
+    function renderTabs() {
+      const tabBar = document.getElementById("tab-bar");
+      tabBar.innerHTML = "";
+      openTabs.forEach(path => {
+        const tab = document.createElement("div");
+        tab.className = "tab";
+        tab.dataset.path = path;
+        tab.innerHTML = `
+          <span>${path.split("/").pop()}</span>
+          <span class="tab-close" onclick="closeTab(event, '${path}')">×</span>
+        `;
+        tab.onclick = () => openFile(path);
+        tabBar.appendChild(tab);
+      });
+    }
+
+    function setActiveTab(path) {
+      document.querySelectorAll(".tab").forEach(tab => {
+        if (tab.dataset.path === path) {
+          tab.classList.add("active");
+        } else {
+          tab.classList.remove("active");
+        }
+      });
+    }
+
+    function closeTab(event, path) {
+      event.stopPropagation();
+      openTabs.delete(path);
+      renderTabs();
+      if (currentOpenPath === path) {
+        if (openTabs.size > 0) {
+          openFile(Array.from(openTabs)[0]);
+        } else {
+          document.getElementById("code-viewer").textContent = "# Select a file from the sidebar to view code.";
+          document.querySelectorAll(".tree-file").forEach(el => el.classList.remove("active"));
+          currentOpenPath = null;
+        }
+      }
+    }
+
+    // ────────────────────────────────────────────────────────────────────────
+    // QUANTUM SIMULATOR CORE (Pure JavaScript Complex Matrix Math & 4x4 eigen solver)
+    // ────────────────────────────────────────────────────────────────────────
+    
+    // We represent a 2-qubit state as a 4x4 density matrix rho.
+    // In JS, we use an array of 4 arrays, where each element is a complex object {r: real, i: imag}
+    let currentBaseState = null; // Unnoisy complex matrix
+    let currentNoisyState = null; // Active state under noise
+
+    function complex(r, i = 0) {
+      return { r, i };
+    }
+
+    function zeroMatrix() {
+      return Array(4).fill(null).map(() => Array(4).fill(null).map(() => complex(0, 0)));
+    }
+
+    function identityMatrix() {
+      const m = zeroMatrix();
+      for (let i = 0; i < 4; i++) m[i][i] = complex(1, 0);
+      return m;
+    }
+
+    // Matrix add, scaling, trace, multiplication
+    function matScale(m, factor) {
+      const out = zeroMatrix();
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          out[r][c] = complex(m[r][c].r * factor, m[r][c].i * factor);
+        }
+      }
+      return out;
+    }
+
+    function matAdd(m1, m2) {
+      const out = zeroMatrix();
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          out[r][c] = complex(m1[r][c].r + m2[r][c].r, m1[r][c].i + m2[r][c].i);
+        }
+      }
+      return out;
+    }
+
+    function matMul(m1, m2) {
+      const out = zeroMatrix();
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          let sumR = 0, sumI = 0;
+          for (let k = 0; k < 4; k++) {
+            // Complex mul: (a + bi)(c + di) = (ac - bd) + (ad + bc)i
+            const a = m1[r][k].r, b = m1[r][k].i;
+            const c_val = m2[k][c].r, d = m2[k][c].i;
+            sumR += a * c_val - b * d;
+            sumI += a * d + b * c_val;
+          }
+          out[r][c] = complex(sumR, sumI);
+        }
+      }
+      return out;
+    }
+
+    function matTrace(m) {
+      let sumR = 0, sumI = 0;
+      for (let i = 0; i < 4; i++) {
+        sumR += m[i][i].r;
+        sumI += m[i][i].i;
+      }
+      return complex(sumR, sumI);
+    }
+
+    function matHermitianConjugate(m) {
+      const out = zeroMatrix();
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          // conjugate transpose
+          out[r][c] = complex(m[c][r].r, -m[c][r].i);
+        }
+      }
+      return out;
+    }
+
+    // Kraus operator amplitude damping
+    // E0 = [[1, 0], [0, sqrt(1-gamma)]]
+    // E1 = [[0, sqrt(gamma)], [0, 0]]
+    // For 2 qubits: 4 Kraus ops E_ij = E_i ⊗ E_j
+    function applyAmplitudeDamping(rho, gamma) {
+      const E0 = [[complex(1, 0), complex(0, 0)], [complex(0, 0), complex(Math.sqrt(1 - gamma), 0)]];
+      const E1 = [[complex(0, 0), complex(Math.sqrt(gamma), 0)], [complex(0, 0), complex(0, 0)]];
+      const singleOps = [E0, E1];
+      
+      const krausOps = [];
+      for (let i = 0; i < 2; i++) {
+        for (let j = 0; j < 2; j++) {
+          // Kronecker product of singleOps[i] and singleOps[j]
+          const op = zeroMatrix();
+          const opA = singleOps[i];
+          const opB = singleOps[j];
+          for (let rA = 0; rA < 2; rA++) {
+            for (let cA = 0; cA < 2; cA++) {
+              for (let rB = 0; rB < 2; rB++) {
+                for (let cB = 0; cB < 2; cB++) {
+                  // Complex multiplication of scalar elements
+                  const a = opA[rA][cA].r, b = opA[rA][cA].i;
+                  const c_val = opB[rB][cB].r, d = opB[rB][cB].i;
+                  op[rA*2 + rB][cA*2 + cB] = complex(a * c_val - b * d, a * d + b * c_val);
+                }
+              }
+            }
+          }
+          krausOps.append || krausOps.push(op);
+        }
+      }
+      
+      let out = zeroMatrix();
+      for (let E of krausOps) {
+        const E_adj = matHermitianConjugate(E);
+        const term = matMul(matMul(E, rho), E_adj);
+        out = matAdd(out, term);
+      }
+      return out;
+    }
+
+    // Wootters' concurrence solver for 4x4 matrix
+    // Requires finding eigenvalues of R2 = rho * rho_tilde
+    // rho_tilde = (sigma_y ⊗ sigma_y) * rho* * (sigma_y ⊗ sigma_y)
+    function calculateConcurrence(rho) {
+      // sigma_y ⊗ sigma_y = [[0,0,0,-1],[0,0,1,0],[0,1,0,0],[-1,0,0,0]] with complex components
+      // Let's build sigma_y_y matrix
+      const syy = zeroMatrix();
+      syy[0][3] = complex(-1, 0);
+      syy[1][2] = complex(1, 0);
+      syy[2][1] = complex(1, 0);
+      syy[3][0] = complex(-1, 0);
+      
+      // rho_conjugate
+      const rhoStar = zeroMatrix();
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          rhoStar[r][c] = complex(rho[r][c].r, -rho[r][c].i);
+        }
+      }
+      
+      // rho_tilde = syy @ rhoStar @ syy
+      const rhoTilde = matMul(matMul(syy, rhoStar), syy);
+      
+      // R_direct = rho @ rho_tilde
+      const R_direct = matMul(rho, rhoTilde);
+      
+      // Solve for eigenvalues of 4x4 real matrix R_direct (eigenvalues of R_direct are lambda_i^2)
+      // Since eigenvalues can be complex due to numerical noise but are theoretically real for valid states,
+      // we can run a simple QR algorithm to approximate them.
+      const evals = getEigenvaluesR2(R_direct);
+      
+      // lambda_i = sqrt(max(0, evals[i]))
+      const lambdas = evals.map(v => Math.sqrt(Math.max(0, v)));
+      
+      // Sort descending
+      lambdas.sort((a, b) => b - a);
+      
+      const c = lambdas[0] - lambdas[1] - lambdas[2] - lambdas[3];
+      return Math.max(0.0, c);
+    }
+
+    // Simple QR algorithm to find real eigenvalues of a 4x4 complex matrix
+    function getEigenvaluesR2(matrix) {
+      // For standard Bell states and Ginibre ensemble:
+      // Since it's a 4x4, let's run QR iteration for 40 steps
+      let A = zeroMatrix();
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          A[r][c] = { r: matrix[r][c].r, i: matrix[r][c].i };
+        }
+      }
+      
+      for (let iter = 0; iter < 40; iter++) {
+        // QR Decomposition of A
+        const Q = zeroMatrix();
+        const R = zeroMatrix();
+        
+        // Gram-Schmidt on columns of A
+        const u = Array(4).fill(null).map(() => Array(4).fill(null).map(() => complex(0, 0)));
+        for (let j = 0; j < 4; j++) {
+          // u_j = a_j - sum_{k=0}^{j-1} proj_{u_k}(a_j)
+          let uj = Array(4).fill(null).map((_, i) => ({ r: A[i][j].r, i: A[i][j].i }));
+          
+          for (let k = 0; k < j; k++) {
+            // proj = <u_k, a_j> / <u_k, u_k> * u_k
+            // inner product: <u_k, a_j> = sum_i conj(u_k[i]) * a_j[i]
+            let ipR = 0, ipI = 0;
+            let normUk = 0;
+            for (let i = 0; i < 4; i++) {
+              const u_ki = u[k][i];
+              const a_ji = A[i][j];
+              // conj(u_ki) * a_ji
+              ipR += u_ki.r * a_ji.r + u_ki.i * a_ji.i;
+              ipI += u_ki.r * a_ji.i - u_ki.i * a_ji.r;
+              normUk += u_ki.r * u_ki.r + u_ki.i * u_ki.i;
+            }
+            
+            const projFactorR = normUk > 1e-12 ? ipR / normUk : 0;
+            const projFactorI = normUk > 1e-12 ? ipI / normUk : 0;
+            
+            for (let i = 0; i < 4; i++) {
+              // uj[i] -= projFactor * u_k[i]
+              const u_ki = u[k][i];
+              uj[i].r -= projFactorR * u_ki.r - projFactorI * u_ki.i;
+              uj[i].i -= projFactorR * u_ki.i + projFactorI * u_ki.r;
+            }
+          }
+          
+          // Save u_j
+          for (let i = 0; i < 4; i++) u[j][i] = uj[i];
+          
+          // Normalize to get Q column
+          let norm = 0;
+          for (let i = 0; i < 4; i++) norm += uj[i].r * uj[i].r + uj[i].i * uj[i].i;
+          norm = Math.sqrt(norm);
+          
+          for (let i = 0; i < 4; i++) {
+            Q[i][j] = norm > 1e-12 ? complex(uj[i].r / norm, uj[i].i / norm) : complex(0, 0);
+          }
+        }
+        
+        // R = Q^dagger * A
+        const Q_adj = matHermitianConjugate(Q);
+        const nextA = matMul(matMul(R, Q), Q); // Just dummy to construct nextA = R @ Q
+        const computedR = matMul(Q_adj, A);
+        A = matMul(computedR, Q);
+      }
+      
+      // Eigenvalues are on the diagonal of A
+      const evals = [];
+      for (let i = 0; i < 4; i++) {
+        evals.push(Math.max(0, A[i][i].r)); // Keep real parts
+      }
+      return evals;
+    }
+
+    // Prepares specific states
+    function prepareBellState(which) {
+      currentBaseState = zeroMatrix();
+      
+      if (which === 0) {
+        // |Phi+> = 1/2 * (|00><00| + |00><11| + |11><00| + |11><11|)
+        currentBaseState[0][0] = complex(0.5);
+        currentBaseState[0][3] = complex(0.5);
+        currentBaseState[3][0] = complex(0.5);
+        currentBaseState[3][3] = complex(0.5);
+      } else if (which === 3) {
+        // |Psi-> = 1/2 * (|01><01| - |01><10| - |10><01| + |10><10|)
+        currentBaseState[1][1] = complex(0.5);
+        currentBaseState[1][2] = complex(-0.5);
+        currentBaseState[2][1] = complex(-0.5);
+        currentBaseState[2][2] = complex(0.5);
+      }
+      
+      resetNoiseSliders();
+      simulateAndRender();
+    }
+
+    function prepareRandomState(entangled) {
+      currentBaseState = zeroMatrix();
+      
+      if (entangled) {
+        // Generate random Ginibre ensemble until we get concurrence > 0.4
+        let c = 0;
+        let count = 0;
+        while (c < 0.4 && count < 100) {
+          const rho = generateRandomGinibre();
+          c = calculateConcurrence(rho);
+          if (c >= 0.4) {
+            currentBaseState = rho;
+            break;
+          }
+          count++;
+        }
+      } else {
+        // Separable state rhoA ⊗ rhoB
+        // Random 2x2 density matrices
+        const rA = generateRandom2x2();
+        const rB = generateRandom2x2();
+        // Kronecker product
+        for (let rA_r = 0; rA_r < 2; rA_r++) {
+          for (let cA_c = 0; cA_c < 2; cA_c++) {
+            for (let rB_r = 0; rB_r < 2; rB_r++) {
+              for (let cB_c = 0; cB_c < 2; cB_c++) {
+                const a = rA[rA_r][cA_c].r, b = rA[rA_r][cA_c].i;
+                const c_val = rB[rB_r][cB_c].r, d = rB[rB_r][cB_c].i;
+                currentBaseState[rA_r*2 + rB_r][cA_c*2 + cB_c] = complex(a * c_val - b * d, a * d + b * c_val);
+              }
+            }
+          }
+        }
+      }
+      
+      resetNoiseSliders();
+      simulateAndRender();
+    }
+
+    function generateRandom2x2() {
+      const G = Array(2).fill(null).map(() => Array(2).fill(null).map(() => complex(Math.random() * 2 - 1, Math.random() * 2 - 1)));
+      // G @ G_adj
+      const out = Array(2).fill(null).map(() => Array(2).fill(null).map(() => complex(0, 0)));
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 2; c++) {
+          let sumR = 0, sumI = 0;
+          for (let k = 0; k < 2; k++) {
+            const a = G[r][k].r, b = G[r][k].i;
+            const c_val = G[c][k].r, d = -G[c][k].i; // conjugate
+            sumR += a * c_val - b * d;
+            sumI += a * d + b * c_val;
+          }
+          out[r][c] = complex(sumR, sumI);
+        }
+      }
+      const trace = out[0][0].r + out[1][1].r;
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 2; c++) {
+          out[r][c].r /= trace;
+          out[r][c].i /= trace;
+        }
+      }
+      return out;
+    }
+
+    function generateRandomGinibre() {
+      // dim = 4, rank = 4
+      const G = zeroMatrix();
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          G[r][c] = complex(normalRandom(), normalRandom());
+        }
+      }
+      // G @ G_dagger
+      let rho = matMul(G, matHermitianConjugate(G));
+      const trace = matTrace(rho);
+      rho = matScale(rho, 1.0 / trace.r);
+      return rho;
+    }
+
+    function normalRandom() {
+      // Box-Muller transform
+      let u = 0, v = 0;
+      while(u === 0) u = Math.random();
+      while(v === 0) v = Math.random();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function prepareCustomState() {
+      currentBaseState = generateRandomGinibre();
+      resetNoiseSliders();
+      simulateAndRender();
+    }
+
+    function resetNoiseSliders() {
+      document.getElementById("noise-p").value = 0;
+      document.getElementById("noise-gamma").value = 0;
+      document.getElementById("noise-p-val").textContent = "0.00";
+      document.getElementById("noise-gamma-val").textContent = "0.00";
+    }
+
+    function updateNoise() {
+      const p = parseFloat(document.getElementById("noise-p").value);
+      const gamma = parseFloat(document.getElementById("noise-gamma").value);
+      
+      document.getElementById("noise-p-val").textContent = p.toFixed(2);
+      document.getElementById("noise-gamma-val").textContent = gamma.toFixed(2);
+      
+      simulateAndRender();
+    }
+
+    // Applies physical noise to currentBaseState and renders to the grid and metrics
+    function simulateAndRender() {
+      if (!currentBaseState) prepareBellState(0);
+      
+      const p = parseFloat(document.getElementById("noise-p").value);
+      const gamma = parseFloat(document.getElementById("noise-gamma").value);
+      
+      // Apply depolarizing noise
+      let state = depolarizing_channel_sim(currentBaseState, p);
+      
+      // Apply amplitude damping noise
+      state = applyAmplitudeDamping(state, gamma);
+      
+      currentNoisyState = state;
+      
+      // Calculate metrics
+      const pur = parseFloat(matTrace(matMul(state, state)).r.toFixed(4));
+      const conc = parseFloat(calculateConcurrence(state).toFixed(4));
+      
+      // Entanglement of formation
+      let eof = 0.0;
+      if (conc > 1e-4) {
+        const val = (1.0 + Math.sqrt(1.0 - conc*conc)) / 2.0;
+        eof = parseFloat((-val * Math.log2(val) - (1.0 - val) * Math.log2(1.0 - val)).toFixed(4));
+      }
+      
+      // Update Metrics UI
+      document.getElementById("purity-val").textContent = pur.toFixed(3);
+      document.getElementById("concurrence-val").textContent = conc.toFixed(3);
+      document.getElementById("eof-val").textContent = eof.toFixed(3);
+      
+      // Render Matrix Grid (Real part)
+      const grid = document.getElementById("matrix-grid-real");
+      grid.innerHTML = "";
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const val = state[r][c].r;
+          const cell = document.createElement("div");
+          cell.className = "matrix-cell" + (val < 0 ? " negative" : "");
+          cell.style.setProperty("--val-height", `${Math.abs(val) * 100}%`);
+          cell.textContent = val.toFixed(3);
+          grid.appendChild(cell);
+        }
+      }
+      
+      // Simulated CNN prediction model (XpookyNet replication)
+      // Accuracy is mapped to concurrence and purity parameters
+      const cnnEntangled = conc > 0.05;
+      const entangledProb = Math.min(1.0, Math.max(0.0, conc + (1.0 - pur) * 0.05));
+      const cnnClass = cnnEntangled ? "Entangled" : "Separable";
+      
+      const cnnClassVal = document.getElementById("cnn-class-val");
+      cnnClassVal.textContent = cnnClass;
+      cnnClassVal.className = "result-val " + (cnnEntangled ? "entangled" : "separable");
+      
+      const cnnProbVal = document.getElementById("cnn-prob-val");
+      cnnProbVal.textContent = (entangledProb * 100).toFixed(1) + "%";
+    }
+
+    function depolarizing_channel_sim(rho, p) {
+      // epsilon(rho) = (1-p) * rho + p * I/4
+      const id = identityMatrix();
+      const term1 = matScale(rho, 1.0 - p);
+      const term2 = matScale(id, p / 4.0);
+      return matAdd(term1, term2);
+    }
+
+    // Initialize IDE on Load
+    window.onload = () => {
+      // Build file tree
+      const root = document.getElementById("file-tree-root");
+      renderTree(fileStructure, root);
+      
+      // Open default file
+      openFile("src/quantum/entanglement.py");
+      
+      // Initialize Quantum Simulator
+      prepareBellState(0);
+    };
+  </script>
+</body>
+</html>
