@@ -1,21 +1,14 @@
 import numpy as np
 from tqdm import tqdm
-from src.quantum.entanglement import entanglement_of_formation, is_entangled_ppt, partial_trace, partial_transpose
+from src.quantum.entanglement import (
+    entanglement_of_formation, is_entangled_ppt, partial_trace, partial_transpose,
+    degree_of_entanglement_3qubit
+)
+
 
 def generate_random_density_matrix(dim: int, rank: int = None, seed: int = None) -> np.ndarray:
-    """
-    Generates a random density matrix from the Ginibre ensemble.
-    Guarantees Hermiticity, positive semi-definiteness, and unit trace:
-        rho = G * G_dagger / Tr(G * G_dagger)
-        
-    Args:
-        dim: Dimension of the Hilbert space.
-        rank: Rank of the density matrix (if None, full rank is generated).
-        seed: Random seed.
-        
-    Returns:
-        np.ndarray: A dim x dim complex density matrix.
-    """
+   
+    
     if seed is not None:
         np.random.seed(seed)
         
@@ -32,17 +25,7 @@ def generate_random_density_matrix(dim: int, rank: int = None, seed: int = None)
     return rho
 
 def generate_separable_state(dim_a: int = 2, dim_b: int = 2, seed: int = None) -> np.ndarray:
-    """
-    Generates a random separable two-subsystem density matrix: rho = rho_A ⊗ rho_B
     
-    Args:
-        dim_a: Dimension of subsystem A.
-        dim_b: Dimension of subsystem B.
-        seed: Random seed.
-        
-    Returns:
-        np.ndarray: A (dim_a*dim_b) x (dim_a*dim_b) complex density matrix.
-    """
     if seed is not None:
         np.random.seed(seed)
         
@@ -52,20 +35,7 @@ def generate_separable_state(dim_a: int = 2, dim_b: int = 2, seed: int = None) -
     return np.kron(rho_a, rho_b)
 
 def generate_bell_state(which: int) -> np.ndarray:
-    """
-    Generates one of the four Bell states as a density matrix.
     
-    which = 0: |Phi+> = (|00> + |11>) / sqrt(2)
-    which = 1: |Phi-> = (|00> - |11>) / sqrt(2)
-    which = 2: |Psi+> = (|01> + |10>) / sqrt(2)
-    which = 3: |Psi-> = (|01> - |10>) / sqrt(2)
-    
-    Args:
-        which: Integer index [0, 1, 2, 3].
-        
-    Returns:
-        np.ndarray: 4x4 density matrix.
-    """
     zero = np.array([1, 0])
     one = np.array([0, 1])
     
@@ -110,17 +80,7 @@ def generate_w_state(n_qubits: int) -> np.ndarray:
     return np.outer(psi, psi.conj())
 
 def generate_two_qubit_dataset(n_entangled: int, n_separable: int, seed: int = 42) -> dict:
-    """
-    Generates a dataset of random two-qubit density matrices.
     
-    Args:
-        n_entangled: Number of entangled density matrices (label = 1, EoF > 0).
-        n_separable: Number of separable density matrices (label = 0, EoF = 0).
-        seed: Random seed.
-        
-    Returns:
-        dict: containing 'density_matrices', 'labels', 'eof_values'.
-    """
     np.random.seed(seed)
     density_matrices = []
     labels = []
@@ -174,21 +134,7 @@ def generate_two_qubit_dataset(n_entangled: int, n_separable: int, seed: int = 4
     }
 
 def generate_three_qubit_dataset(n_per_class: int, seed: int = 42) -> dict:
-    """
-    Generates a dataset of three-qubit density matrices across 5 classes:
-    Class 0: Fully Separable (A-B-C)
-    Class 1: Partial Separable - biseparable AB-C
-    Class 2: Partial Separable - biseparable A-BC
-    Class 3: Partial Separable - biseparable AC-B
-    Class 4: Fully Entangled (GHZ, W, and genuinely entangled states)
     
-    Args:
-        n_per_class: Number of density matrices to generate per class.
-        seed: Random seed.
-        
-    Returns:
-        dict: containing 'density_matrices', 'labels', 'class_names'.
-    """
     np.random.seed(seed)
     density_matrices = []
     labels = []
@@ -315,3 +261,121 @@ def generate_three_qubit_dataset(n_per_class: int, seed: int = 42) -> dict:
         'labels': np.array(labels, dtype=int),
         'class_names': class_names
     }
+
+def generate_three_qubit_binary_dataset(n_entangled: int, n_separable: int, seed: int = 42) -> dict:
+    """
+    Generates a dataset of random three-qubit density matrices labeled as
+    entangled (1) or separable (0), along with their continuous degree of entanglement.
+    
+    Args:
+        n_entangled: Number of entangled density matrices (label = 1, degree > 0).
+        n_separable: Number of separable density matrices (label = 0, degree = 0).
+        seed: Random seed.
+        
+    Returns:
+        dict: containing 'density_matrices', 'labels', 'entanglement_degrees'.
+    """
+    np.random.seed(seed)
+    density_matrices = []
+    labels = []
+    entanglement_degrees = []
+    
+    # 1. Generate separable states (Class 0 fully separable states)
+    print(f"Generating {n_separable} separable 3-qubit states...")
+    for _ in tqdm(range(n_separable)):
+        # Mix 2-4 product states of 3 single qubits
+        num_terms = np.random.randint(2, 5)
+        probs = np.random.dirichlet(np.ones(num_terms))
+        rho = np.zeros((8, 8), dtype=complex)
+        for p in probs:
+            rho_a = generate_random_density_matrix(2)
+            rho_b = generate_random_density_matrix(2)
+            rho_c = generate_random_density_matrix(2)
+            rho += p * np.kron(np.kron(rho_a, rho_b), rho_c)
+        density_matrices.append(rho)
+        labels.append(0)
+        entanglement_degrees.append(0.0)
+        
+    # Helper to generate biseparable states
+    def generate_biseparable(entangled_idx1, entangled_idx2, sep_idx):
+        rho_12 = generate_random_density_matrix(4)
+        while not is_entangled_ppt(rho_12):
+            rho_12 = generate_random_density_matrix(4)
+        rho_3 = generate_random_density_matrix(2)
+        
+        if entangled_idx1 == 0 and entangled_idx2 == 1: # AB_C
+            return np.kron(rho_12, rho_3)
+        elif entangled_idx1 == 1 and entangled_idx2 == 2: # A_BC
+            return np.kron(rho_3, rho_12)
+        elif entangled_idx1 == 0 and entangled_idx2 == 2: # AC_B
+            rho_ac_b = np.kron(rho_12, rho_3)
+            tensor = rho_ac_b.reshape((2, 2, 2, 2, 2, 2))
+            tensor_perm = np.transpose(tensor, (0, 2, 1, 3, 5, 4))
+            return tensor_perm.reshape((8, 8))
+            
+    # 2. Generate entangled states distributed across partial and fully entangled types
+    print(f"Generating {n_entangled} entangled 3-qubit states...")
+    
+    # We split n_entangled into 4 subclasses: AB_C, A_BC, AC_B, and fully entangled
+    subclass_sizes = [n_entangled // 4] * 3
+    subclass_sizes.append(n_entangled - sum(subclass_sizes)) # Remaining for fully entangled
+    
+    # Class 1: AB_C
+    print(f"  Generating Class 1: biseparable AB-C states ({subclass_sizes[0]} samples)...")
+    for _ in tqdm(range(subclass_sizes[0])):
+        rho = generate_biseparable(0, 1, 2)
+        density_matrices.append(rho)
+        labels.append(1)
+        entanglement_degrees.append(degree_of_entanglement_3qubit(rho))
+        
+    # Class 2: A_BC
+    print(f"  Generating Class 2: biseparable A-BC states ({subclass_sizes[1]} samples)...")
+    for _ in tqdm(range(subclass_sizes[1])):
+        rho = generate_biseparable(1, 2, 0)
+        density_matrices.append(rho)
+        labels.append(1)
+        entanglement_degrees.append(degree_of_entanglement_3qubit(rho))
+        
+    # Class 3: AC_B
+    print(f"  Generating Class 3: biseparable AC-B states ({subclass_sizes[2]} samples)...")
+    for _ in tqdm(range(subclass_sizes[2])):
+        rho = generate_biseparable(0, 2, 1)
+        density_matrices.append(rho)
+        labels.append(1)
+        entanglement_degrees.append(degree_of_entanglement_3qubit(rho))
+        
+    # Class 4: Fully Entangled
+    print(f"  Generating Class 4: Fully Entangled states ({subclass_sizes[3]} samples)...")
+    for i in tqdm(range(subclass_sizes[3])):
+        choice = i % 3
+        if choice == 0:
+            ghz = generate_ghz_state(3)
+            perturb = generate_random_density_matrix(8)
+            rho = 0.8 * ghz + 0.2 * perturb
+        elif choice == 1:
+            w = generate_w_state(3)
+            perturb = generate_random_density_matrix(8)
+            rho = 0.8 * w + 0.2 * perturb
+        else:
+            while True:
+                rho = generate_random_density_matrix(8)
+                pt_a = partial_transpose(rho, dims=[2, 4], subsystem=0)
+                pt_b = partial_transpose(rho, dims=[2, 2, 2], subsystem=1)
+                pt_c = partial_transpose(rho, dims=[4, 2], subsystem=1)
+                
+                evals_a = np.linalg.eigvalsh(pt_a)
+                evals_b = np.linalg.eigvalsh(pt_b)
+                evals_c = np.linalg.eigvalsh(pt_c)
+                
+                if any(v < -1e-5 for v in evals_a) and any(v < -1e-5 for v in evals_b) and any(v < -1e-5 for v in evals_c):
+                    break
+        density_matrices.append(rho)
+        labels.append(1)
+        entanglement_degrees.append(degree_of_entanglement_3qubit(rho))
+        
+    return {
+        'density_matrices': np.array(density_matrices, dtype=complex),
+        'labels': np.array(labels, dtype=int),
+        'entanglement_degrees': np.array(entanglement_degrees, dtype=float)
+    }
+

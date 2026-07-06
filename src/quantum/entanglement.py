@@ -188,3 +188,60 @@ def purity(rho: np.ndarray) -> float:
         float: Purity in the range [1/d, 1].
     """
     return float(np.real(np.trace(rho @ rho)))
+
+def negativity(rho: np.ndarray, dims: list, subsystem: int) -> float:
+    """
+    Computes the negativity of a density matrix across a given bipartition.
+    
+    Negativity is defined as:
+        N(rho) = sum_i max(0, -lambda_i)
+    where lambda_i are the eigenvalues of the partial transpose of rho
+    with respect to the specified subsystem.
+    
+    Args:
+        rho: np.ndarray representing the density matrix.
+        dims: list of subsystem dimensions (e.g., [2, 2, 2] for 3 qubits).
+        subsystem: Index of the subsystem to transpose (0-indexed).
+        
+    Returns:
+        float: Negativity value.
+    """
+    rho_pt = partial_transpose(rho, dims, subsystem)
+    # Get eigenvalues of the partial transpose
+    evals = np.linalg.eigvalsh(rho_pt)
+    # Negativity is the sum of the absolute values of the negative eigenvalues
+    neg_evals = evals[evals < -1e-9]
+    return float(np.sum(np.abs(neg_evals)))
+
+def degree_of_entanglement_3qubit(rho: np.ndarray) -> float:
+    """
+    Computes the degree of entanglement for a 3-qubit density matrix.
+    
+    For a 3-qubit state, the degree of entanglement is defined as:
+        E(rho) = 2 * max( N(rho_{A|BC}), N(rho_{B|AC}), N(rho_{C|AB}) )
+    where N is the negativity of the bipartition. The factor of 2 scales the
+    measure so that it lies in the range [0, 1], with 1.0 representing
+    maximally entangled states (like Bell, GHZ, and W states).
+    
+    Args:
+        rho: A 8x8 complex numpy array representing the 3-qubit density matrix.
+        
+    Returns:
+        float: Degree of entanglement in the range [0, 1].
+    """
+    if rho.shape != (8, 8):
+        raise ValueError("degree_of_entanglement_3qubit is only defined for 3-qubit states (8x8 density matrix).")
+        
+    # Bipartition A|BC: dims = [2, 4], transpose subsystem 0 (A)
+    neg_a = negativity(rho, dims=[2, 4], subsystem=0)
+    
+    # Bipartition B|AC: dims = [2, 2, 2], transpose subsystem 1 (B)
+    neg_b = negativity(rho, dims=[2, 2, 2], subsystem=1)
+    
+    # Bipartition C|AB: dims = [4, 2], transpose subsystem 1 (C)
+    neg_c = negativity(rho, dims=[4, 2], subsystem=1)
+    
+    # Return 2 * max negativity, clipped to [0, 1]
+    deg = 2.0 * max(neg_a, neg_b, neg_c)
+    return float(np.clip(deg, 0.0, 1.0))
+
