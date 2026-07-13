@@ -1,0 +1,57 @@
+{
+  "supervised_classification": {
+    "accuracy": 0.94652,
+    "mcc": 0.8930425151287906,
+    "fnr": 0.05466666666666667,
+    "precision": 0.9475822619015798,
+    "recall": 0.9453333333333334,
+    "f1": 0.9464564616678458,
+    "confusion_matrix": [
+      [
+        35539,
+        1961
+      ],
+      [
+        2050,
+        35450
+      ]
+    ]
+  },
+  "semi_supervised_classification": {
+    "accuracy": 0.9429066666666667,
+    "mcc": 0.8865058897771444,
+    "fnr": 0.037333333333333336,
+    "precision": 0.9260684418449541,
+    "recall": 0.9626666666666667,
+    "f1": 0.9440129703721137,
+    "confusion_matrix": [
+      [
+        34618,
+        2882
+      ],
+      [
+        1400,
+        36100
+      ]
+    ]
+  },
+  "pseudo_label_stats": {
+    "total_unlabeled": 500000,
+    "accepted": 394840,
+    "rejected": 105160,
+    "confidence_threshold": 0.95,
+    "pseudo_accuracy": 0.8585351028264614
+  },
+  "supervised_regression": {
+    "mae": 0.06128531574373644,
+    "mse": 0.006487838131095279,
+    "r2": -0.009849768017266003,
+    "max_error": 0.535965016086972
+  },
+  "semi_supervised_regression": {
+    "mae": 0.06318230870745176,
+    "mse": 0.006528216128385481,
+    "r2": -0.016134713845534998,
+    "max_error": 0.5303813796242836
+  }
+}

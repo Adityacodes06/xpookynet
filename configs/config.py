@@ -48,6 +48,16 @@ THREE_QUBIT_CLASS_NAMES = [
 ]
 
 # ──────────────────────────────────────────────────────────────────────────────
+# Semi-Supervised Learning (1M Dataset)
+# ──────────────────────────────────────────────────────────────────────────────
+SEMI_SUPERVISED_LABELED = 500_000             # Total labeled samples (250K per class)
+SEMI_SUPERVISED_LABELED_PER_CLASS = 250_000   # Per class for labeled portion
+SEMI_SUPERVISED_UNLABELED = 500_000           # Unlabeled samples (no EoF computed)
+PSEUDO_LABEL_CONFIDENCE_THRESHOLD = 0.95      # Min softmax confidence to accept pseudo-label
+SEMI_SUPERVISED_EPOCHS = 50                   # Training epochs for semi-supervised pipeline
+GENERATION_CHUNK_SIZE = 10_000                # Chunk size for memory-efficient generation
+
+# ──────────────────────────────────────────────────────────────────────────────
 # CNN Architecture (XpookyNet — exact paper specification)
 # ──────────────────────────────────────────────────────────────────────────────
 # Two-qubit binary classifier
